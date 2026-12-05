@@ -1,5 +1,3 @@
-#pragma warning disable 8633
-
 using System.Text;
 
 namespace FileSyncService.Extensions;
@@ -42,7 +40,7 @@ public static class FileLoggerExtensions
             private readonly int _maxFiles = maxFiles;
             private readonly object _lock = lockObj;
 
-            public IDisposable BeginScope<TState>(TState state) => default!;
+            IDisposable? ILogger.BeginScope<TState>(TState state) => null;
 
             public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information;
 

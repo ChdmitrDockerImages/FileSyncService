@@ -29,20 +29,24 @@ public class FileSyncTask : BackgroundService
     private bool _isSyncOnStartup = false;
 
     private SyncStatusInfo? _lastStatus;
+    private readonly object _statusLock = new();
 
     public SyncStatusInfo LastStatus
     {
         get
         {
-            return _lastStatus ?? new SyncStatusInfo
+            lock (_statusLock)
             {
-                LastRun = null,
-                NextRun = null,
-                Duration = TimeSpan.Zero,
-                UpdatedFiles = 0,
-                Status = FileSyncStatus.Idle,
-                Error = null
-            };
+                return _lastStatus ?? new SyncStatusInfo
+                {
+                    LastRun = null,
+                    NextRun = null,
+                    Duration = TimeSpan.Zero,
+                    UpdatedFiles = 0,
+                    Status = FileSyncStatus.Idle,
+                    Error = null
+                };
+            }
         }
     }
 
@@ -115,14 +119,17 @@ public class FileSyncTask : BackgroundService
     {
         var startTime = DateTime.UtcNow;
         var updatedCount = 0;
-        _lastStatus = new SyncStatusInfo
+        lock (_statusLock)
         {
-            LastRun = startTime,
-            NextRun = null,
-            Status = FileSyncStatus.Running,
-            UpdatedFiles = 0,
-            Duration = TimeSpan.Zero
-        };
+            _lastStatus = new SyncStatusInfo
+            {
+                LastRun = startTime,
+                NextRun = null,
+                Status = FileSyncStatus.Running,
+                UpdatedFiles = 0,
+                Duration = TimeSpan.Zero
+            };
+        }
 
         _logger.LogInformation("🔄 Starting synchronization...");
 
@@ -146,29 +153,40 @@ public class FileSyncTask : BackgroundService
             }
 
             var duration = DateTime.UtcNow - startTime;
-            _lastStatus = new SyncStatusInfo
+            lock (_statusLock)
             {
-                LastRun = startTime,
-                NextRun = null,
-                Duration = duration,
-                UpdatedFiles = updatedCount,
-                Status = FileSyncStatus.Ok
-            };
+                _lastStatus = new SyncStatusInfo
+                {
+                    LastRun = startTime,
+                    NextRun = null,
+                    Duration = duration,
+                    UpdatedFiles = updatedCount,
+                    Status = FileSyncStatus.Ok
+                };
+            }
 
             _logger.LogInformation("✅ Synchronization finished. Updated {Count} files.", updatedCount);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Операция отменена (shutdown) — не считаем ошибкой
+            _logger.LogInformation("🛑 Synchronization canceled (shutdown)");
         }
         catch (Exception ex)
         {
             var duration = DateTime.UtcNow - startTime;
-            _lastStatus = new SyncStatusInfo
+            lock (_statusLock)
             {
-                LastRun = startTime,
-                NextRun = null,
-                Duration = duration,
-                UpdatedFiles = updatedCount,
-                Status = FileSyncStatus.Error,
-                Error = ex.Message
-            };
+                _lastStatus = new SyncStatusInfo
+                {
+                    LastRun = startTime,
+                    NextRun = null,
+                    Duration = duration,
+                    UpdatedFiles = updatedCount,
+                    Status = FileSyncStatus.Error,
+                    Error = ex.Message
+                };
+            }
 
             _logger.LogError(ex, "Synchronization failed");
         }
@@ -220,8 +238,8 @@ public class FileSyncTask : BackgroundService
     }
 
     /// <summary>
-    /// Safely delays the log until a specified time.
-    /// Supports very long intervals and rounds the log to the nearest minute.
+    /// Дожидается заданного времени, разбивая длительную паузу на отрезки
+    /// (Task.Delay ограничен int.MaxValue мс ≈ 24,8 часа).
     /// </summary>
     private async Task DelayUntil(DateTime nextRun, CancellationToken ct)
     {

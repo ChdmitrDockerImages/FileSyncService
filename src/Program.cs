@@ -138,6 +138,8 @@ builder.Services.AddHostedService(provider => provider.GetRequiredService<FileSy
 var app = builder.Build();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<AuthMiddleware>(cfg);
+
+// Статические файлы — до MapGet/MapPost, чтобы маршрутизация не перехватывала /public, /private, /mirror
 app.MapStaticFiles(cfg);
 
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
