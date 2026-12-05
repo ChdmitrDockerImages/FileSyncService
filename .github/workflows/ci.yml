@@ -2,10 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, geo-update ]
     tags: [ '[0-9]+.[0-9]+.[0-9]+' ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, geo-update ]
 
 permissions:
   contents: read
