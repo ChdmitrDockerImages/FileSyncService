@@ -25,13 +25,13 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore
-        run: dotnet restore src/FileSyncService.csproj
+        run: dotnet restore
 
       - name: Build
-        run: dotnet build src/FileSyncService.csproj --no-restore -c Release
+        run: dotnet build --no-restore -c Release
 
       - name: Run tests
-        run: dotnet test tests/FileSyncService.Tests/FileSyncService.Tests.csproj --no-build -c Release --verbosity normal
+        run: dotnet test --no-build -c Release --verbosity normal
 
   build-and-push:
     runs-on: ubuntu-latest
