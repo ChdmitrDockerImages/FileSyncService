@@ -12,8 +12,30 @@ permissions:
   packages: write
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore src/FileSyncService.csproj
+
+      - name: Build
+        run: dotnet build src/FileSyncService.csproj --no-restore -c Release
+
+      - name: Run tests
+        run: dotnet test tests/FileSyncService.Tests/FileSyncService.Tests.csproj --no-build -c Release --verbosity normal
+
   build-and-push:
     runs-on: ubuntu-latest
+    needs: test
 
     steps:
       - name: Checkout repository

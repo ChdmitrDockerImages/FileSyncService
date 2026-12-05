@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ '[0-9]+.[0-9]+.[0-9]+' ]
+  pull_request:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore src/FileSyncService.csproj
+
+      - name: Build
+        run: dotnet build src/FileSyncService.csproj --no-restore -c Release
+
+      - name: Run tests
+        run: dotnet test tests/FileSyncService.Tests/FileSyncService.Tests.csproj --no-build -c Release --verbosity normal
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            tests/FileSyncService.Tests/TestResults/
+            tests/FileSyncService.Tests/bin/Release/net10.0/cobertura.xml

@@ -170,6 +170,14 @@ FS_USERNAME=myadmin FS_PASSWORD=secret dotnet run
 ├── docker_run.sh           # Быстрый запуск docker
 ├── docker_config.yml       # Конфиг для docker
 ├── gen_cert.sh             # Генерация self-signed сертификата
+├── tests/                  # Unit-тесты (xunit)
+│   └── FileSyncService.Tests/
+│       ├── ConfigTests.cs
+│       ├── AuthMiddlewareTests.cs
+│       ├── FileSyncTaskTests.cs
+│       ├── FileLoggerExtensionsTests.cs
+│       ├── FileServerExtensionsTests.cs
+│       └── RequestLoggingMiddlewareTests.cs
 └── .github/workflows/      # CI: docker build + release на tag
 ```
 
@@ -181,6 +189,40 @@ FS_USERNAME=myadmin FS_PASSWORD=secret dotnet run
 - **Docker** — контейнер работает от не-root пользователя (uid 431)
 
 > ⚠️ Self-signed сертификат подходит для локальной сети. Для внешнего доступа используйте валидный сертификат (Let's Encrypt, ACME и т.д.).
+
+## Тесты
+
+```bash
+cd tests/FileSyncService.Tests
+dotnet test
+```
+
+| Файл | Что покрывает |
+|------|---------------|
+| `ConfigTests.cs` | YAML deserialization, default values, multiple entries |
+| `AuthMiddlewareTests.cs` | Basic Auth: valid/invalid/malformed credentials, case-insensitivity, non-private paths |
+| `FileSyncTaskTests.cs` | SyncAll status transitions, cron parsing, LastStatus, cancellation |
+| `FileLoggerExtensionsTests.cs` | File logging, rotation, log levels |
+| `FileServerExtensionsTests.cs` | NormalizePath: empty, absolute, relative, dot-dot |
+| `RequestLoggingMiddlewareTests.cs` | Exception handling, header parsing |
+
+## CI / CD
+
+### CI (`ci.yml`)
+
+Запускается на каждый **push** в `main`/`master` и на каждый **pull request**:
+
+1. Build (`dotnet build -c Release`)
+2. Tests (`dotnet test -c Release`)
+3. Upload test results как артефакт
+
+### Release (`docker_image_publish.yml`)
+
+Запускается на **tag** в формате `X.Y.Z`:
+
+1. **test** — build + tests (gate)
+2. **build-and-push** — Docker build → push в Docker Hub
+3. **GitHub Release** — авто-создание с release notes
 
 ## Сборка
 
