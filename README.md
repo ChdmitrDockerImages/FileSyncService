@@ -208,21 +208,19 @@ dotnet test
 
 ## CI / CD
 
-### CI (`ci.yml`)
+Единый workflow `.github/workflows/ci.yml` (job'ы `test` и `build-and-push`).
 
-Запускается на каждый **push** в `main`/`master` и на каждый **pull request**:
+#### На каждый push (все ветки)
 
 1. Build (`dotnet build -c Release`)
 2. Tests (`dotnet test -c Release`)
 3. Upload test results как артефакт
 
-### Release (`docker_image_publish.yml`)
-
-Запускается на **tag** в формате `X.Y.Z`:
+#### На push тега `X.Y.Z`
 
 1. **test** — build + tests (gate)
-2. **build-and-push** — Docker build → push в Docker Hub
-3. **GitHub Release** — авто-создание с release notes
+2. **build-and-push** — Docker build → push в Docker Hub (`chdmitr/filesyncservice`, теги: версия + `latest`)
+3. **GitHub Release** — авто-создание (описание из сообщения тега + команда `docker pull`)
 
 ## Сборка
 
