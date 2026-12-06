@@ -58,10 +58,11 @@ public class FileServerExtensionsTests
     }
 
     [Fact]
-    public void NormalizePath_TrailingSlash_IsPreservedInCombination()
+    public void NormalizePath_TrailingSlash_ResolvesSameAsWithout()
     {
-        var result = FileServerExtensions.NormalizePath("sub/");
-        Assert.EndsWith(Path.DirectorySeparatorChar.ToString(), result);
+        var withSlash = FileServerExtensions.NormalizePath("sub/");
+        var withoutSlash = FileServerExtensions.NormalizePath("sub");
+        Assert.Equal(withoutSlash, withSlash);
     }
 
     [Fact]
