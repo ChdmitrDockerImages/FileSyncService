@@ -3,7 +3,7 @@
 	"image": "mcr.microsoft.com/dotnet/sdk:10.0",
 	"initializeCommand": "docker pull mcr.microsoft.com/dotnet/sdk:10.0",
 	"features": {
-		"ghcr.io/devcontainerms-dotnettools.vscodeintellicode-csharps/features/common-utils:2": { // https://github.com/devcontainers/features/tree/main/src/common-utils
+		"ghcr.io/devcontainers/features/common-utils:2": { // https://github.com/devcontainers/features/tree/main/src/common-utils
 			"upgradePackages": false
 		},
 		"ghcr.io/hwaien/devcontainer-features/match-host-time-zone": {},
@@ -26,8 +26,7 @@
 				"EditorConfig.editorconfig",
 				"ms-vscode.powershell",
 				"ms-azuretools.vscode-docker",
-				"github.vscode-github-actions",
-				"GitHub.vscode-github-actions"
+				"github.vscode-github-actions"
 			]
 		}
 	}
