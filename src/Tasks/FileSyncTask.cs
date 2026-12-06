@@ -92,15 +92,19 @@ public class FileSyncTask : BackgroundService
             if (nextRun < now)
                 nextRun = now.AddMinutes(1);
 
-            _lastStatus = new SyncStatusInfo
+            lock (_statusLock)
             {
-                LastRun = _lastStatus?.LastRun,
-                NextRun = nextRun,
-                Duration = _lastStatus?.Duration ?? TimeSpan.Zero,
-                UpdatedFiles = _lastStatus?.UpdatedFiles ?? 0,
-                Status = _lastStatus?.Status ?? FileSyncStatus.Idle,
-                Error = _lastStatus?.Error
-            };
+                var prev = _lastStatus;
+                _lastStatus = new SyncStatusInfo
+                {
+                    LastRun = prev?.LastRun,
+                    NextRun = nextRun,
+                    Duration = prev?.Duration ?? TimeSpan.Zero,
+                    UpdatedFiles = prev?.UpdatedFiles ?? 0,
+                    Status = prev?.Status ?? FileSyncStatus.Idle,
+                    Error = prev?.Error
+                };
+            }
 
             var delay = nextRun - now;
             _logger.LogInformation(
