@@ -26,7 +26,7 @@ public class ConfigTests
               auth:
                 - username: admin
                   password: secret
-              https:
+              http:
                 port: 9090
                 cert_path_public: /cert/pub.crt
                 cert_path_private: /cert/priv.key
@@ -52,9 +52,9 @@ public class ConfigTests
         Assert.Single(cfg.Config.Auth);
         Assert.Equal("admin", cfg.Config.Auth[0].Username);
         Assert.Equal("secret", cfg.Config.Auth[0].Password);
-        Assert.Equal(9090, cfg.Config.Https.Port);
-        Assert.Equal("/cert/pub.crt", cfg.Config.Https.CertPathPublic);
-        Assert.Equal("/cert/priv.key", cfg.Config.Https.CertPathPrivate);
+        Assert.Equal(9090, cfg.Config.Http.Port);
+        Assert.Equal("/cert/pub.crt", cfg.Config.Http.CertPathPublic);
+        Assert.Equal("/cert/priv.key", cfg.Config.Http.CertPathPrivate);
         Assert.Equal("0 * * * * *", cfg.Config.Sync.Schedule[0]);
         Assert.Equal("/data/private", cfg.Files.Private);
         Assert.Equal("/data/public", cfg.Files.Public);
@@ -74,7 +74,7 @@ public class ConfigTests
                   password: pass1
                 - username: bob
                   password: pass2
-              https:
+              http:
                 port: 8080
               sync:
                 schedule: []
@@ -105,7 +105,7 @@ public class ConfigTests
     {
         const string yaml = """
             config:
-              https:
+              http:
                 port: 8080
               sync:
                 schedule: []
@@ -123,7 +123,7 @@ public class ConfigTests
     {
         const string yaml = """
             config:
-              https:
+              http:
                 port: 8080
               sync:
                 schedule: []
@@ -143,7 +143,7 @@ public class ConfigTests
             config:
               log:
                 path: /tmp/test.log
-              https:
+              http:
                 port: 8080
               sync:
                 schedule: []
@@ -161,7 +161,7 @@ public class ConfigTests
     {
         const string yaml = """
             config:
-              https:
+              http:
                 port: 8080
               sync:
                 schedule:
@@ -182,7 +182,7 @@ public class ConfigTests
     {
         const string yaml = """
             config:
-              https:
+              http:
                 port: 8080
               sync:
                 schedule: []
@@ -207,7 +207,7 @@ public class ConfigTests
     {
         var section = new FileSyncConfig.ConfigSection
         {
-            Https = new FileSyncConfig.ConfigSection.HttpsSection(),
+            Http = new FileSyncConfig.ConfigSection.HttpSection(),
             Sync = new FileSyncConfig.ConfigSection.SyncSection()
         };
         Assert.Equal("logs/filesync.log", section.Log.Path);

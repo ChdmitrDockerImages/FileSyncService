@@ -9,7 +9,7 @@ public class FileSyncConfig
     {
         public LogSection Log { get; set; } = new();
         public List<AuthEntry> Auth { get; set; } = new();
-        public required HttpsSection Https { get; set; }
+        public required HttpSection Http { get; set; }
         public required SyncSection Sync { get; set; }
 
         public class LogSection
@@ -30,7 +30,7 @@ public class FileSyncConfig
             public string Password { get; set; } = "";
         }
 
-        public class HttpsSection
+        public class HttpSection
         {
             public int Port { get; set; }
             public string CertPathPublic { get; set; } = "";

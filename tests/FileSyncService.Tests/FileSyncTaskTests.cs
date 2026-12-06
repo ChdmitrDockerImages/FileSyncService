@@ -14,7 +14,7 @@ public class FileSyncTaskTests
     {
         Config = new FileSyncConfig.ConfigSection
         {
-            Https = new FileSyncConfig.ConfigSection.HttpsSection { Port = 8080 },
+            Http = new FileSyncConfig.ConfigSection.HttpSection { Port = 8080 },
             Sync = new FileSyncConfig.ConfigSection.SyncSection { Schedule = ["0 * * * * *"] }
         },
         Files = new FileSyncConfig.FileSection

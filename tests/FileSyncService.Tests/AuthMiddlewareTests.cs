@@ -17,7 +17,7 @@ public class AuthMiddlewareTests
                 new() { Username = "admin", Password = "secret" },
                 new() { Username = "user", Password = "pass" }
             },
-            Https = new FileSyncConfig.ConfigSection.HttpsSection { Port = 8080 },
+            Http = new FileSyncConfig.ConfigSection.HttpSection { Port = 8080 },
             Sync = new FileSyncConfig.ConfigSection.SyncSection { Schedule = [] }
         },
         Files = new FileSyncConfig.FileSection

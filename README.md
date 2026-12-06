@@ -1,6 +1,6 @@
 # FileSyncService
 
-Лёгкий HTTPS-сервер на .NET 10 с тремя функциями:
+Лёгкий зеркалирующий HTTP/HTTPS-сервер на .NET 10 с тремя функциями:
 
 1. **Static file server** — отдаёт файлы из трёх каталогов (`/public/`, `/private/`, `/mirror/`)
 2. **Cron-based file sync** — по расписанию скачивает файлы из интернета в каталог `mirror`
@@ -10,7 +10,7 @@
 
 ```
 FileSyncService
-├── HTTPS server (Kestrel, порт из config.yml)
+├── HTTP/HTTPS server (Kestrel, порт из config.yml)
 │   ├── /public/      — открытый каталог (без авторизации, directory browsing)
 │   ├── /private/     — закрытый каталог (Basic Auth, directory browsing)
 │   ├── /mirror/      — каталог зеркал (без авторизации, directory browsing)
@@ -37,7 +37,7 @@ cd src && dotnet build
 cd ../src && dotnet run -- --sync-at-start
 ```
 
-Сервер слушает на `https://localhost:8080/`.
+Сервер слушает на порту `8080`: HTTPS, если в секции `http` указаны сертификаты, иначе HTTP.
 
 ### С Docker
 
@@ -65,9 +65,9 @@ config:
   auth:
     - username: admin
       password: admin             # Или env.VAR_NAME для подстановки из env
-  https:
+  http:
     port: 8080
-    cert_path_public: cert/server.crt
+    cert_path_public: cert/server.crt   # Опционально: без cert_path_* сервер работает по HTTP
     cert_path_private: cert/server.key
   sync:
     schedule:

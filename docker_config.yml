@@ -8,11 +8,8 @@ config:
   auth:
     - username: env.TEST_USERNAME
       password: env.TEST_PASSWORD
-  https:
+  http:
     port: 8080
-    # Run gen_cert.sh to generate test certificates
-    cert_path_public: /cert/server.crt
-    cert_path_private: /cert/server.key
   sync:
     schedule:
       - 0 * * * * *
