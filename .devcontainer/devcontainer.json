@@ -26,7 +26,8 @@
 				"EditorConfig.editorconfig",
 				"ms-vscode.powershell",
 				"ms-azuretools.vscode-docker",
-				"github.vscode-github-actions"
+				"github.vscode-github-actions",
+				"redhat.vscode-yaml"
 			]
 		}
 	}
