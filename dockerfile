@@ -26,9 +26,10 @@ USER appuser
 
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=true
 
+ENV PORT=8080
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-    CMD wget -q --spider --no-check-certificate http://localhost:8080/meta.json || exit 1
+    CMD wget -q --spider --no-check-certificate https://localhost:${PORT}/meta.json || exit 1
 
 ENTRYPOINT ["dotnet", "FileSyncService.dll"]
