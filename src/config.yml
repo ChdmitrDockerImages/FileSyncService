@@ -7,7 +7,7 @@ config:
   auth:
     - username: admin
       password: admin
-  https:
+  http:
     port: 8080
     cert_path_public: ../cert/server.crt
     cert_path_private: ../cert/server.key

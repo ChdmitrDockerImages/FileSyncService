@@ -28,7 +28,17 @@ public class AuthMiddleware
             }
 
             var encoded = authHeader.ToString().Split(' ', 2).Last();
-            var decoded = Encoding.UTF8.GetString(Convert.FromBase64String(encoded));
+            string decoded;
+            try
+            {
+                decoded = Encoding.UTF8.GetString(Convert.FromBase64String(encoded));
+            }
+            catch (FormatException)
+            {
+                context.Response.StatusCode = 401;
+                return;
+            }
+
             var parts = decoded.Split(':', 2);
             if (parts.Length != 2)
             {

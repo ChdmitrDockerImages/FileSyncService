@@ -49,25 +49,23 @@ catch (Exception ex)
     throw;
 }
 
-// Проверка наличия сертификатов
-var publicCertPath = cfg.Config.Https.CertPathPublic;
-var privateCertPath = cfg.Config.Https.CertPathPrivate;
-if (string.IsNullOrWhiteSpace(publicCertPath) || string.IsNullOrWhiteSpace(privateCertPath))
+// HTTPS опционален: без cert_path_* сервер работает по HTTP
+var publicCertPath = cfg.Config.Http.CertPathPublic;
+var privateCertPath = cfg.Config.Http.CertPathPrivate;
+var useHttps = !string.IsNullOrWhiteSpace(publicCertPath) && !string.IsNullOrWhiteSpace(privateCertPath);
+if (useHttps)
 {
-    Console.Error.WriteLine("❌ Invalid HTTPS certificate paths in config.yml (cert_path_public / cert_path_private).");
-    Environment.Exit(1);
-}
+    if (!File.Exists(publicCertPath))
+    {
+        Console.Error.WriteLine($"❌ HTTPS public certificate not found: {Path.GetFullPath(publicCertPath)}");
+        Environment.Exit(1);
+    }
 
-if (!File.Exists(publicCertPath))
-{
-    Console.Error.WriteLine($"❌ HTTPS public certificate not found: {Path.GetFullPath(publicCertPath)}");
-    Environment.Exit(1);
-}
-
-if (!File.Exists(privateCertPath))
-{
-    Console.Error.WriteLine($"❌ HTTPS private key not found: {Path.GetFullPath(privateCertPath)}");
-    Environment.Exit(1);
+    if (!File.Exists(privateCertPath))
+    {
+        Console.Error.WriteLine($"❌ HTTPS private key not found: {Path.GetFullPath(privateCertPath)}");
+        Environment.Exit(1);
+    }
 }
 
 // Локальная функция для подстановки переменной окружения
@@ -117,12 +115,15 @@ if (string.IsNullOrWhiteSpace(logPath))
 var rotation = cfg.Config.Log?.Rotation ?? new FileSyncConfig.ConfigSection.LogSection.RotationSection();
 builder.Logging.AddFile(logPath, rotation.MaxSizeMb, rotation.MaxFiles);
 
-// HTTPS
-builder.WebHost.ConfigureKestrel(opt =>
+// HTTPS не поднимается, если не указаны пути к сертификатам
+if (useHttps)
 {
-    var cert = X509Certificate2.CreateFromPemFile(publicCertPath, privateCertPath);
-    opt.ListenAnyIP(cfg.Config.Https.Port, listen => listen.UseHttps(cert));
-});
+    builder.WebHost.ConfigureKestrel(opt =>
+    {
+        var cert = X509Certificate2.CreateFromPemFile(publicCertPath, privateCertPath);
+        opt.ListenAnyIP(cfg.Config.Http.Port, listen => listen.UseHttps(cert));
+    });
+}
 
 // Триггерим при старте
 var needSyncOnStart = args.Contains("--sync-at-start") || args.Contains("-s");
@@ -138,6 +139,8 @@ builder.Services.AddHostedService(provider => provider.GetRequiredService<FileSy
 var app = builder.Build();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<AuthMiddleware>(cfg);
+
+// Статические файлы — до MapGet/MapPost, чтобы маршрутизация не перехватывала /public, /private, /mirror
 app.MapStaticFiles(cfg);
 
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
@@ -146,7 +149,10 @@ if (logger.IsEnabled(LogLevel.Information))
     logger.LogInformation("--------------------------------------------------");
     logger.LogInformation(" FileSyncService started");
     logger.LogInformation("--------------------------------------------------");
-    logger.LogInformation("HTTPS port:        {Port}", cfg.Config.Https.Port);
+    if (useHttps)
+        logger.LogInformation("HTTPS port:        {Port}", cfg.Config.Http.Port);
+    else
+        logger.LogInformation("HTTP port:         {Port}", cfg.Config.Http.Port);
     logger.LogInformation("Log file:          {LogPath}", Path.GetFullPath(logPath));
     logger.LogInformation("Public directory:  {Path}", FileServerExtensions.NormalizePath(cfg.Files.Public));
     logger.LogInformation("Private directory: {Path}", FileServerExtensions.NormalizePath(cfg.Files.Private));

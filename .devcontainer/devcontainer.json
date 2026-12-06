@@ -7,7 +7,7 @@
 			"upgradePackages": false
 		},
 		"ghcr.io/hwaien/devcontainer-features/match-host-time-zone": {},
-		"ghcr.io/devcontainers/features/docker-in-docker:2": {}
+		"ghcr.io/devcontainers/features/docker-in-docker:4.1.3": {}
 	},
 	"remoteEnv": {
 		"TZ": "Asia/Yekaterinburg"
@@ -22,12 +22,12 @@
 			"extensions": [
 				"mhutchie.git-graph",
 				"ms-dotnettools.csdevkit",
-				"ms-dotnettools.vscodeintellicode-csharp",
 				"kreativ-software.csharpextensions",
 				"EditorConfig.editorconfig",
 				"ms-vscode.powershell",
 				"ms-azuretools.vscode-docker",
-				"github.vscode-github-actions"
+				"github.vscode-github-actions",
+				"redhat.vscode-yaml"
 			]
 		}
 	}
