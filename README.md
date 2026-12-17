@@ -1,77 +1,77 @@
 # FileSyncService
 
-Лёгкий зеркалирующий HTTP/HTTPS-сервер на .NET 10 с тремя функциями:
+A lightweight mirroring HTTP/HTTPS server built with .NET 10 that provides three functions:
 
-1. **Static file server** — отдаёт файлы из трёх каталогов (`/public/`, `/private/`, `/mirror/`)
-2. **Cron-based file sync** — по расписанию скачивает файлы из интернета в каталог `mirror`
-3. **Web dashboard** — HTML-страница со статусом синхронизации (`/`, `/meta.json`)
+1. **Static file server** - serves files from three directories (`/public/`, `/private/`, `/mirror/`)
+2. **Cron-based file sync** - downloads files from the internet into the `mirror` directory according to a schedule
+3. **Web dashboard** - an HTML page with synchronization status (`/`, `/meta.json`)
 
-## Архитектура
+## Architecture
 
 ```
 FileSyncService
-├── HTTP/HTTPS server (Kestrel, порт из config.yml)
-│   ├── /public/      — открытый каталог (без авторизации, directory browsing)
-│   ├── /private/     — закрытый каталог (Basic Auth, directory browsing)
-│   ├── /mirror/      — каталог зеркал (без авторизации, directory browsing)
+├── HTTP/HTTPS server (Kestrel, port from config.yml)
+│   ├── /public/      — public directory (no authentication, directory browsing)
+│   ├── /private/     — private directory (Basic Auth, directory browsing)
+│   ├── /mirror/      — mirror directory (no authentication, directory browsing)
 │   ├── /             — dashboard (Static/index.html)
-│   ├── /meta.json    — JSON с путями и статусом последней синхронизации
-│   └── /sync/now     — ручной запуск sync (только с localhost, POST)
+│   ├── /meta.json    — JSON with paths and the last synchronization status
+│   └── /sync/now     — manual sync trigger (localhost only, POST)
 ├── FileSyncTask (BackgroundService)
-│   └── Cron-расписание → скачивает файлы из config → data/mirror/
-└── File logger (встроенный, ротация по размеру)
+│   └── Cron schedule → downloads files from config into data/mirror/
+└── File logger (built-in, size-based rotation)
 ```
 
-## Быстрый старт
+## Quick Start
 
-### Без Docker (локально)
+### Without Docker (local)
 
 ```bash
-# 1. Сгенерировать сертификат (если ещё нет)
+# 1. Generate a certificate (if needed)
 ./gen_cert.sh
 
-# 2. Собрать
+# 2. Build
 cd src && dotnet build
 
-# 3. Запустить (из src/, чтобы config.yml был рядом)
+# 3. Run (from src/ so config.yml is alongside the executable)
 cd ../src && dotnet run -- --sync-at-start
 ```
 
-Сервер слушает на порту `8080`: HTTPS, если в секции `http` указаны сертификаты, иначе HTTP.
+The server listens on port `8080`: HTTPS is used if certificates are specified in the `http` section; otherwise, it uses HTTP.
 
-### С Docker
+### With Docker
 
 ```bash
-# 1. Сгенерировать сертификат
+# 1. Generate a certificate
 ./gen_cert.sh
 
-# 2. Собрать и запустить
+# 2. Build and start
 ./docker_run.sh
 ```
 
-Контейнер поднимается на порту `8080`, данные — в `docker/data/`.
+The container starts on port `8080`, with data stored in `docker/data/`.
 
-## Конфигурация
+## Configuration
 
-Файл `config.yml` (по умолчанию ищется в рабочей директории).
+The `config.yml` file is used (by default, it is searched for in the working directory).
 
 ```yaml
 config:
   log:
-    path: log/filesync.log        # Путь к лог-файлу
+    path: log/filesync.log        # Path to the log file
     rotation:
-      max_size_mb: 10             # Ротация при превышении размера
-      max_files: 5                # Сколько файлов хранить
+      max_size_mb: 10             # Rotate after exceeding this size
+      max_files: 5                # Number of files to keep
   auth:
     - username: admin
-      password: admin             # Или env.VAR_NAME для подстановки из env
+      password: admin             # Or env.VAR_NAME for environment substitution
   http:
     port: 8080
-    cert_path_public: cert/server.crt   # Опционально: без cert_path_* сервер работает по HTTP
+    cert_path_public: cert/server.crt   # Optional: without cert_path_* the server uses HTTP
     cert_path_private: cert/server.key
   sync:
     schedule:
-      - "0 * * * * *"             # Cron (6 полей, с секундами)
+      - "0 * * * * *"             # Cron (6 fields, with seconds)
 
 files:
   private: data/private/
@@ -86,9 +86,9 @@ files:
         online_mod.js: https://nb557.github.io/plugins/online_mod.js
 ```
 
-### Переменные окружения
+### Environment Variables
 
-Значение `env.VAR_NAME` в полях `username` / `password` подставляется из переменной окружения:
+An `env.VAR_NAME` value in the `username` or `password` fields is replaced with the value of the corresponding environment variable:
 
 ```yaml
 auth:
@@ -100,35 +100,35 @@ auth:
 FS_USERNAME=myadmin FS_PASSWORD=secret dotnet run
 ```
 
-### Cron-расписание
+### Cron Schedule
 
-Формат: 6 полей (секунды минута час день месяц день_недели).
+Format: 6 fields (seconds, minutes, hours, day, month, day of week).
 
-| Пример          | Значение              |
-|-----------------|-----------------------|
-| `0 * * * * *`   | каждую минуту         |
-| `0 0 4 * * *`   | каждый день в 04:00   |
-| `0 0 */6 * * *` | каждые 6 часов        |
-| `0 0 1 1 * *`   | 1-го числа месяца     |
+| Example         | Value              |
+|-----------------|--------------------|
+| `0 * * * * *`   | Every minute       |
+| `0 0 4 * * *`   | Every day at 04:00 |
+| `0 0 */6 * * *` | Every 6 hours      |
+| `0 0 1 1 * *`   | On the first day of each month |
 
-## Команды
+## Commands
 
-| Флаг             | Действие                                  |
-|------------------|-------------------------------------------|
-| `--sync-at-start` / `-s` | Выполнить sync сразу при старте |
+| Flag             | Action                                  |
+|------------------|-----------------------------------------|
+| `--sync-at-start` / `-s` | Run sync immediately when starting |
 
 ## API
 
-| Метод | Путь         | Авторизация | Описание                          |
-|-------|-------------|-------------|-----------------------------------|
-| GET   | `/`         | —           | Dashboard (HTML)                  |
-| GET   | `/meta.json`| —           | JSON: пути + статус sync          |
-| POST  | `/sync/now` | localhost   | Запустить sync немедленно         |
-| GET   | `/public/`  | —           | Файлы из public-каталога          |
-| GET   | `/private/` | Basic Auth  | Файлы из private-каталога         |
-| GET   | `/mirror/`  | —           | Зеркальные файлы                  |
+| Method | Path         | Authorization | Description                         |
+|--------|--------------|---------------|-------------------------------------|
+| GET    | `/`          | -             | Dashboard (HTML)                    |
+| GET    | `/meta.json` | -             | JSON: paths and sync status         |
+| POST   | `/sync/now`  | localhost     | Run sync immediately                |
+| GET    | `/public/`   | -             | Files from the public directory     |
+| GET    | `/private/`  | Basic Auth    | Files from the private directory    |
+| GET    | `/mirror/`   | -             | Mirrored files                      |
 
-### Пример ответа `/meta.json`
+### Example `/meta.json` Response
 
 ```json
 {
@@ -147,30 +147,30 @@ FS_USERNAME=myadmin FS_PASSWORD=secret dotnet run
 }
 ```
 
-## Каталог и структура
+## Directory Structure
 
 ```
 .
-├── src/                    # Исходники
-│   ├── Program.cs          # Точка входа, DI, middleware pipeline
-│   ├── FileSyncConfig.cs   # Model конфигурации (YAML)
-│   ├── config.yml          # Шаблон конфигурации
+├── src/                    # Source code
+│   ├── Program.cs          # Entry point, DI, middleware pipeline
+│   ├── FileSyncConfig.cs   # Configuration model (YAML)
+│   ├── config.yml          # Configuration template
 │   ├── Tasks/FileSyncTask.cs        # BackgroundService + cron + HTTP sync
-│   ├── Middlewares/AuthMiddleware.cs           # Basic Auth для /private
-│   ├── Middlewares/RequestLoggingMiddleware.cs # Логи запросов
-│   ├── Extensions/FileLoggerExtensions.cs      # Файловый logger + ротация
-│   ├── Extensions/FileServerExtensions.cs      # Static files mapping
+│   ├── Middlewares/AuthMiddleware.cs           # Basic Auth for /private
+│   ├── Middlewares/RequestLoggingMiddleware.cs # Request logging
+│   ├── Extensions/FileLoggerExtensions.cs      # File logger + rotation
+│   ├── Extensions/FileServerExtensions.cs      # Static file mapping
 │   └── Static/index.html   # Dashboard
-├── build/                  # Исходники сборки (dotnet build)
-├── docker/                 # Runtime-данные для docker (data/, log/)
-├── cert/                   # Сертификаты (gen_cert.sh)
-├── data/                   # Файлы (public/, private/, mirror/)
-├── log/                    # Логи
+├── build/                  # Build output (dotnet build)
+├── docker/                 # Docker runtime data (data/, log/)
+├── cert/                   # Certificates (gen_cert.sh)
+├── data/                   # Files (public/, private/, mirror/)
+├── log/                    # Logs
 ├── dockerfile              # Dockerfile (multi-stage, musl, single-file)
-├── docker_run.sh           # Быстрый запуск docker
-├── docker_config.yml       # Конфиг для docker
-├── gen_cert.sh             # Генерация self-signed сертификата
-├── tests/                  # Unit-тесты (xunit)
+├── docker_run.sh           # Quick Docker start
+├── docker_config.yml       # Docker configuration
+├── gen_cert.sh             # Self-signed certificate generation
+├── tests/                  # Unit tests (xUnit)
 │   └── FileSyncService.Tests/
 │       ├── ConfigTests.cs
 │       ├── AuthMiddlewareTests.cs
@@ -178,65 +178,65 @@ FS_USERNAME=myadmin FS_PASSWORD=secret dotnet run
 │       ├── FileLoggerExtensionsTests.cs
 │       ├── FileServerExtensionsTests.cs
 │       └── RequestLoggingMiddlewareTests.cs
-└── .github/workflows/      # CI: docker build + release на tag
+└── .github/workflows/      # CI: Docker build + release on tag
 ```
 
-## Безопасность
+## Security
 
-- **TLS** — обязательный, self-signed сертификат по умолчанию
-- **Basic Auth** — только для `/private/`, остальные пути открыты
-- **`/sync/now`** — только с loopback-адреса (localhost)
-- **Docker** — контейнер работает от не-root пользователя (uid 431)
+- **TLS** - required; a self-signed certificate is used by default
+- **Basic Auth** - only for `/private/`; all other paths are public
+- **`/sync/now`** - only from loopback addresses (localhost)
+- **Docker** - the container runs as a non-root user (UID 431)
 
-> ⚠️ Self-signed сертификат подходит для локальной сети. Для внешнего доступа используйте валидный сертификат (Let's Encrypt, ACME и т.д.).
+> ⚠️ A self-signed certificate is suitable for a local network. For external access, use a valid certificate (for example, Let's Encrypt or ACME).
 
-## Тесты
+## Tests
 
 ```bash
 cd tests/FileSyncService.Tests
 dotnet test
 ```
 
-| Файл | Что покрывает |
-|------|---------------|
+| File | Coverage |
+|------|----------|
 | `ConfigTests.cs` | YAML deserialization, default values, multiple entries |
-| `AuthMiddlewareTests.cs` | Basic Auth: valid/invalid/malformed credentials, case-insensitivity, non-private paths |
+| `AuthMiddlewareTests.cs` | Basic Auth: valid/invalid/malformed credentials, case insensitivity, non-private paths |
 | `FileSyncTaskTests.cs` | SyncAll status transitions, cron parsing, LastStatus, cancellation |
 | `FileLoggerExtensionsTests.cs` | File logging, rotation, log levels |
-| `FileServerExtensionsTests.cs` | NormalizePath: empty, absolute, relative, dot-dot |
+| `FileServerExtensionsTests.cs` | NormalizePath: empty, absolute, relative, parent-directory traversal |
 | `RequestLoggingMiddlewareTests.cs` | Exception handling, header parsing |
 
-## CI / CD
+## CI/CD
 
-Единый workflow `.github/workflows/ci.yml` (job'ы `test` и `build-and-push`).
+A single workflow, `.github/workflows/ci.yml` (jobs: `test` and `build-and-push`).
 
-#### На каждый push (все ветки)
+#### On every push (all branches)
 
 1. Build (`dotnet build -c Release`)
 2. Tests (`dotnet test -c Release`)
-3. Upload test results как артефакт
+3. Upload test results as an artifact
 
-#### На push тега `X.Y.Z`
+#### On push of tag `X.Y.Z`
 
-1. **test** — build + tests (gate)
-2. **build-and-push** — Docker build → push в Docker Hub (`chdmitr/filesyncservice`, теги: версия + `latest`)
-3. **GitHub Release** — авто-создание (описание из сообщения тега + команда `docker pull`)
+1. **test** - build + tests (gate)
+2. **build-and-push** - Docker build → push to Docker Hub (`chdmitr/filesyncservice`, tags: version + `latest`)
+3. **GitHub Release** - automatically created (description from the tag message + `docker pull` command)
 
-## Сборка
+## Build
 
 ```bash
-# Локальная
+# Local
 cd src && dotnet build
 
 # Docker image
 docker build -t filesync_service .
 
-# CI/CD — tag в формате X.Y.Z триггерит:
-#   1. docker build
-#   2. push в Docker Hub (chdmitr/filesyncservice)
-#   3. создание GitHub Release
+# CI/CD - tag in X.Y.Z format triggers:
+#   1. Docker build
+#   2. Push to Docker Hub (chdmitr/filesyncservice)
+#   3. GitHub Release creation
 ```
 
-## Лицензия
+## License
 
 MIT
